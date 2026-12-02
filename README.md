@@ -16,7 +16,7 @@ Open [local operations console](http://127.0.0.1:8080/?live=1) and submit a synt
 
 ## Public dashboard
 
-Open `docs/index.html` directly or use GitHub Pages when deployed. The public demo is deliberately static and uses a reproducible parallel Java reference run: 1,161 requests, 870 unique orders, 291 duplicate replays, 700 fulfilled, 170 rejected. These are counts, **not a database throughput benchmark**. No live API or external service is contacted in public mode. The local Spring Boot console uses a separate PostgreSQL snapshot.
+Explore the [live dashboard](https://dutuvalentin16-dev.github.io/concurrent-order-processing-platform/) on GitHub Pages, or open `docs/index.html` locally. The public demo is deliberately static and uses a reproducible parallel Java reference run: 1,161 requests, 870 unique orders, 291 duplicate replays, 700 fulfilled, 170 rejected. These are counts, **not a database throughput benchmark**. No live API or external service is contacted in public mode. The local Spring Boot console uses a separate PostgreSQL snapshot.
 
 ## Engineering design
 
@@ -40,7 +40,7 @@ python -m playwright install chromium
 python checks/browser_smoke.py
 ```
 
-**Local evidence:** Java reference checks, deterministic snapshot regeneration and Chromium desktop/mobile acceptance. **CI gates:** Maven/Spring Boot compilation, nine PostgreSQL integration tests plus HTTP contract test, Docker Compose live smoke, live browser acceptance, concurrent HTTP load check, then GitHub Pages. CI must pass before claiming those gates as verified. Tests mutate and clear the database, never point them at a database containing real data.
+**Local evidence:** Java reference checks, deterministic snapshot regeneration and Chromium desktop/mobile acceptance. **CI gates:** Maven/Spring Boot compilation, nine PostgreSQL integration tests plus HTTP contract test, Docker Compose live smoke, live browser acceptance, concurrent HTTP load check, then GitHub Pages. The [validated release workflow](https://github.com/dutuvalentin16-dev/concurrent-order-processing-platform/actions/runs/46904191458) completed these checks and published the static demo successfully. Tests mutate and clear the database, never point them at a database containing real data.
 
 ## Concurrent HTTP workload
 
