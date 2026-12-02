@@ -1,0 +1,9 @@
+/target/
+/artifacts/
+*.class
+.env
+.env.*
+.idea/
+*.iml
+/private/
+__pycache__/

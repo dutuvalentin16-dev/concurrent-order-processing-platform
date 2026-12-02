@@ -1,0 +1,87 @@
+name: Validate concurrent order platform
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: order-platform-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: orders
+          POSTGRES_USER: orders
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U orders -d orders"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      DB_PASSWORD: disposable-ci-only
+      DB_URL: jdbc:postgresql://localhost:5432/orders
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reference concurrency checks and reproducible demo
+        run: |
+          bash scripts/verify-core.sh
+          python scripts/render-demo.py
+          git diff --exit-code -- docs
+      - name: Spring Boot and real PostgreSQL integration tests
+        run: mvn -B verify
+      - name: Upload Maven test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-test-results
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+      - name: Browser acceptance
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+          python checks/browser_smoke.py
+      - name: Docker Compose and live API smoke
+        run: |
+          export DB_PASSWORD="$(openssl rand -hex 24)"
+          trap 'docker compose logs; docker compose down -v' EXIT
+          docker compose up -d --build
+          bash scripts/api-smoke.sh
+          python checks/live_browser.py
+          python scripts/load-test.py --orders 80 --threads 12
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-screenshots
+          path: artifacts/*.png
+          if-no-files-found: ignore
+      - name: Upload validated demo
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy validated demo
+        uses: actions/deploy-pages@v4
+        id: deployment

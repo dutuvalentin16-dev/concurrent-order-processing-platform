@@ -1,0 +1,25 @@
+"""Runs only with the disposable Compose stack already up."""
+from playwright.sync_api import sync_playwright,expect
+with sync_playwright() as p:
+    browser=p.chromium.launch()
+    page=browser.new_page(viewport={'width':1440,'height':1000})
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.route('https://fonts.googleapis.com/**',lambda r:r.abort())
+    page.goto('http://127.0.0.1:8080/?live=1')
+    expect(page.locator('#quality')).to_have_text('✓ Controls passed')
+    expect(page.locator('#mode')).to_have_text('LOCAL API')
+    page.locator('nav a[href="#orders"]').click()
+    page.locator('#sku').select_option('LAMP-01')
+    page.locator('#qty').fill('2')
+    key=page.locator('#key').input_value()
+    assert page.locator('#key').evaluate('(e)=>e.checkValidity()')
+    page.locator('#order-form button').click()
+    expect(page.locator('#receipt')).to_contain_text('Accepted:')
+    expect(page.locator('#key')).to_have_value(key)
+    page.locator('#order-form button').click()
+    expect(page.locator('#receipt')).to_contain_text('Replayed:')
+    page.locator('nav a[href="#controls"]').click()
+    expect(page.locator('.check-row .ok')).to_have_count(5)
+    assert not errors,errors
+    browser.close()
+print('Live local API browser acceptance passed')
